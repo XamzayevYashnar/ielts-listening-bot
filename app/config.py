@@ -44,6 +44,19 @@ def get_settings() -> Settings:
     return Settings()
 
 
+def resolve_ai_configuration(settings: Settings) -> tuple[str, str]:
+    provider = settings.ai_provider.lower()
+    if provider == "gemini":
+        return provider, settings.gemini_api_key or settings.openai_api_key
+    if (
+        provider == "openai"
+        and settings.gemini_api_key
+        and not settings.openai_api_key.startswith("sk-")
+    ):
+        return "gemini", settings.gemini_api_key
+    return provider, settings.openai_api_key
+
+
 def normalize_database_url(database_url: str) -> str:
     url = database_url.strip()
     if url.startswith("postgres://"):

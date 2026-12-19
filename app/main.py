@@ -3,7 +3,7 @@ import logging
 
 from aiogram.exceptions import TelegramNetworkError
 
-from app.config import get_settings
+from app.config import get_settings, resolve_ai_configuration
 from app.bot.setup import create_bot, create_dispatcher
 from app.database.database import check_database_connection, create_session_factory
 
@@ -11,11 +11,7 @@ from app.database.database import check_database_connection, create_session_fact
 async def main() -> None:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level)
-    api_key = (
-        settings.gemini_api_key or settings.openai_api_key
-        if settings.ai_provider.lower() == "gemini"
-        else settings.openai_api_key
-    )
+    ai_provider, api_key = resolve_ai_configuration(settings)
     if settings.bot_token in {"", "test-token"} or api_key in {"", "test-key"}:
         logging.getLogger(__name__).info(
             "Configuration loaded for %s environment; live credentials are not configured.",
@@ -23,7 +19,7 @@ async def main() -> None:
         )
         return
 
-    if settings.ai_provider.lower() == "openai" and not settings.openai_api_key.startswith("sk-"):
+    if ai_provider == "openai" and not settings.openai_api_key.startswith("sk-"):
         logging.getLogger(__name__).warning(
             "OpenAI API key format is not recognized; OpenAI keys normally start with sk-. "
             "OpenAI requests may return 401."
@@ -46,7 +42,7 @@ async def main() -> None:
         transcription_model=settings.openai_transcription_model,
         evaluation_model=settings.openai_evaluation_model,
         session_factory=session_factory,
-        ai_provider=settings.ai_provider,
+        ai_provider=ai_provider,
         gemini_api_key=api_key,
         gemini_model=settings.gemini_model,
     )
