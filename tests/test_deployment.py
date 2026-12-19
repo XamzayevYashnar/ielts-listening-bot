@@ -14,6 +14,8 @@ def test_startup_health_shape(monkeypatch) -> None:
 
     assert health["telegram"] == "missing"
     assert health["openai"] == "missing"
+    assert health["database"] == "configured"
+    assert health["ffmpeg"] == "configured"
     assert {"environment", "database"} <= health.keys()
 
 

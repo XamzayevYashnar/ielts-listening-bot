@@ -5,7 +5,7 @@ from aiogram.exceptions import TelegramNetworkError
 
 from app.config import get_settings
 from app.bot.setup import create_bot, create_dispatcher
-from app.database.database import create_session_factory
+from app.database.database import check_database_connection, create_session_factory
 
 
 async def main() -> None:
@@ -31,6 +31,13 @@ async def main() -> None:
 
     bot = create_bot(settings.bot_token)
     session_factory = create_session_factory(settings.database_url)
+    try:
+        await check_database_connection(session_factory)
+    except Exception:
+        logging.getLogger(__name__).exception(
+            "Database startup check failed; verify DATABASE_URL and Neon SSL settings."
+        )
+        raise
     dispatcher, _ = create_dispatcher(
         temp_dir=settings.temp_audio_dir,
         max_size_mb=settings.max_audio_size_mb,
