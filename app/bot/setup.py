@@ -18,6 +18,9 @@ def create_dispatcher(
     evaluation_model: str = "gpt-4o-mini",
     database_url: str = "",
     session_factory: async_sessionmaker | None = None,
+    ai_provider: str = "openai",
+    gemini_api_key: str = "",
+    gemini_model: str = "gemini-3-flash-preview",
 ) -> tuple[Dispatcher, InMemoryUserStore]:
     dispatcher = Dispatcher()
     user_store = InMemoryUserStore()
@@ -37,6 +40,9 @@ def create_dispatcher(
             transcription_model,
             evaluation_model,
             user_store,
+            ai_provider,
+            gemini_api_key,
+            gemini_model,
         )
     )
     return dispatcher, user_store

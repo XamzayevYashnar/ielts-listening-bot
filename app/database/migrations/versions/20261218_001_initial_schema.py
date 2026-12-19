@@ -20,7 +20,7 @@ def upgrade() -> None:
     op.create_table(
         "users",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("telegram_id", sa.Integer(), nullable=False),
+        sa.Column("telegram_id", sa.BigInteger(), nullable=False),
         sa.Column("username", sa.String(255)),
         sa.Column("first_name", sa.String(255)),
         sa.Column("latest_cefr_level", sa.String(2)),

@@ -10,6 +10,10 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
                 )
             ],
             [InlineKeyboardButton(text="Full IELTS Mock Test", callback_data="mock_test")],
+            [InlineKeyboardButton(text="My Grammar Information", callback_data="grammar_info")],
+            [InlineKeyboardButton(text="C1-C2 Speaking Words", callback_data="advanced_words")],
+            [InlineKeyboardButton(text="Fix Mistakes with Speaking", callback_data="fix_mistakes")],
+            [InlineKeyboardButton(text="Feedback", callback_data="feedback")],
             [InlineKeyboardButton(text="Help", callback_data="help")],
         ]
     )

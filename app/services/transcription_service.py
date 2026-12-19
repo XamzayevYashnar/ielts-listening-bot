@@ -1,5 +1,5 @@
 from pathlib import Path
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, AuthenticationError
 
 
 class TranscriptionError(RuntimeError):
@@ -21,6 +21,10 @@ class TranscriptionService:
                     file=(audio_path.name, audio_file, "audio/wav"),
                     response_format="text",
                 )
+        except AuthenticationError as error:
+            raise TranscriptionError(
+                "Speech recognition is unavailable because the OpenAI API key is invalid or unauthorized."
+            ) from error
         except Exception as error:
             raise TranscriptionError("Speech recognition failed.") from error
 

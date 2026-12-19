@@ -1,6 +1,6 @@
 import json
 
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, AuthenticationError
 from pydantic import ValidationError
 
 from app.ai.schemas import EvaluationResult
@@ -75,6 +75,8 @@ class EvaluationService:
             return result
         except (ValidationError, json.JSONDecodeError, KeyError, IndexError, AttributeError) as error:
             raise EvaluationError("AI evaluation returned invalid structured output.") from error
+        except AuthenticationError as error:
+            raise EvaluationError("The OpenAI API key is invalid or unauthorized.") from error
         except Exception as error:
             if isinstance(error, EvaluationError):
                 raise

@@ -17,6 +17,7 @@ class InMemoryUserStore:
     def __init__(self) -> None:
         self._users: dict[int, BotUser] = {}
         self._assessments: dict[int, list[dict[str, Any]]] = {}
+        self._feedback: dict[int, list[str]] = {}
 
     def register(
         self, telegram_id: int, username: str | None, first_name: str | None
@@ -44,4 +45,7 @@ class InMemoryUserStore:
 
     def history(self, telegram_id: int) -> list[dict[str, Any]]:
         return list(reversed(self._assessments.get(telegram_id, [])))
+
+    def save_feedback(self, telegram_id: int, text: str) -> None:
+        self._feedback.setdefault(telegram_id, []).append(text)
 

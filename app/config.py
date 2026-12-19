@@ -8,12 +8,15 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     bot_token: str = Field(min_length=1)
-    openai_api_key: str = Field(min_length=1)
+    openai_api_key: str = ""
+    gemini_api_key: str = ""
+    ai_provider: str = "openai"
     database_url: str = "postgresql+asyncpg://ielts:ielts@db:5432/ielts"
     admin_ids: str = ""
 
     openai_transcription_model: str = "whisper-1"
     openai_evaluation_model: str = "gpt-4o-mini"
+    gemini_model: str = "gemini-3-flash-preview"
 
     max_audio_size_mb: int = 25
     max_audio_duration_seconds: int = 300

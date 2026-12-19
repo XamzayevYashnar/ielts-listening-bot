@@ -18,3 +18,8 @@ class MockTestFlow(StatesGroup):
     part3_2 = State()
     part3_3 = State()
 
+
+class FeatureFlow(StatesGroup):
+    fix_mistakes = State()
+    feedback = State()
+
