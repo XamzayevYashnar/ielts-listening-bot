@@ -2,6 +2,8 @@ import asyncio
 import logging
 from pathlib import Path
 
+from aiogram.exceptions import TelegramNetworkError
+
 from app.config import get_settings
 from app.bot.setup import create_bot, create_dispatcher
 from app.database.database import create_session_factory
@@ -43,7 +45,31 @@ async def main() -> None:
         gemini_model=settings.gemini_model,
     )
     logging.getLogger(__name__).info("Starting Telegram bot polling")
-    await dispatcher.start_polling(bot)
+    await run_polling_with_retry(dispatcher, bot)
+
+
+async def run_polling_with_retry(
+    dispatcher,
+    bot,
+    initial_delay_seconds: float = 5.0,
+) -> None:
+    logger = logging.getLogger(__name__)
+    delay_seconds = initial_delay_seconds
+    try:
+        while True:
+            try:
+                await dispatcher.start_polling(bot, close_bot_session=False)
+                return
+            except TelegramNetworkError as error:
+                logger.warning(
+                    "Telegram network error; retrying in %.1f seconds: %s",
+                    delay_seconds,
+                    error,
+                )
+                await asyncio.sleep(delay_seconds)
+                delay_seconds = min(delay_seconds * 2, 60.0)
+    finally:
+        await bot.session.close()
 
 
 if __name__ == "__main__":

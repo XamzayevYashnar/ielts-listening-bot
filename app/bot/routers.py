@@ -1,4 +1,5 @@
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
@@ -17,6 +18,14 @@ QUICK_CHECK_PROMPT = (
     "Tell me about a place you have visited that you would like to visit again. "
     "Explain why it was memorable and speak for around 60–90 seconds."
 )
+
+
+async def answer_callback_safely(callback: CallbackQuery) -> None:
+    try:
+        await callback.answer()
+    except TelegramBadRequest as error:
+        if "query is too old" not in str(error).lower():
+            raise
 
 
 def get_routers(user_store: InMemoryUserStore) -> list[Router]:
@@ -181,7 +190,7 @@ def get_routers(user_store: InMemoryUserStore) -> list[Router]:
 
     @router.callback_query(F.data == "quick_check")
     async def quick_check_button(callback: CallbackQuery, state: FSMContext) -> None:
-        await callback.answer()
+        await answer_callback_safely(callback)
         await state.set_state(QuickCheckFlow.waiting_for_answer)
         await callback.message.answer(
             "Quick Speaking Check\n\n"
@@ -191,7 +200,7 @@ def get_routers(user_store: InMemoryUserStore) -> list[Router]:
 
     @router.callback_query(F.data == "mock_test")
     async def mock_test_button(callback: CallbackQuery, state: FSMContext) -> None:
-        await callback.answer()
+        await answer_callback_safely(callback)
         await state.clear()
         await state.set_state(MockTestFlow.part1_1)
         await state.update_data(mock_answers=[], mock_cefr="B1")
@@ -202,7 +211,7 @@ def get_routers(user_store: InMemoryUserStore) -> list[Router]:
 
     @router.callback_query(F.data == "help")
     async def help_button(callback: CallbackQuery) -> None:
-        await callback.answer()
+        await answer_callback_safely(callback)
         await callback.message.answer(
             "Send an English voice message or audio file for an assessment. "
             "Use the menu for grammar information, C1-C2 words, mistake correction, and feedback."
@@ -210,17 +219,17 @@ def get_routers(user_store: InMemoryUserStore) -> list[Router]:
 
     @router.callback_query(F.data == "grammar_info")
     async def grammar_button(callback: CallbackQuery) -> None:
-        await callback.answer()
+        await answer_callback_safely(callback)
         await callback.message.answer(GRAMMAR_INFORMATION)
 
     @router.callback_query(F.data == "advanced_words")
     async def words_button(callback: CallbackQuery) -> None:
-        await callback.answer()
+        await answer_callback_safely(callback)
         await callback.message.answer(ADVANCED_WORDS)
 
     @router.callback_query(F.data == "fix_mistakes")
     async def fix_button(callback: CallbackQuery, state: FSMContext) -> None:
-        await callback.answer()
+        await answer_callback_safely(callback)
         await state.set_state(FeatureFlow.fix_mistakes)
         await callback.message.answer(
             "Send a voice/audio recording or type the English sentence you want corrected."
@@ -228,9 +237,43 @@ def get_routers(user_store: InMemoryUserStore) -> list[Router]:
 
     @router.callback_query(F.data == "feedback")
     async def feedback_button(callback: CallbackQuery, state: FSMContext) -> None:
-        await callback.answer()
+        await answer_callback_safely(callback)
         await state.set_state(FeatureFlow.feedback)
         await callback.message.answer("Please send your feedback or suggestion for the bot.")
+
+    @router.callback_query(F.data == "feedback_try_again")
+    async def feedback_try_again(callback: CallbackQuery, state: FSMContext) -> None:
+        await answer_callback_safely(callback)
+        await state.set_state(QuickCheckFlow.waiting_for_answer)
+        await callback.message.answer(
+            "Qayta yozish uchun yangi voice/audio yuboring. "
+            "Oldingi feedbackdagi vazifani ishlatib ko'ring."
+        )
+
+    @router.callback_query(F.data == "feedback_explain")
+    async def feedback_explain(callback: CallbackQuery) -> None:
+        await answer_callback_safely(callback)
+        await callback.message.answer(
+            "Xatoni tushuntirish uchun xato gapni yuboring. "
+            "Men grammar yoki vocabulary qoidasini qisqa tushuntiraman."
+        )
+
+    @router.callback_query(F.data == "feedback_new_topic")
+    async def feedback_new_topic(callback: CallbackQuery, state: FSMContext) -> None:
+        await answer_callback_safely(callback)
+        await state.set_state(QuickCheckFlow.waiting_for_answer)
+        await callback.message.answer(
+            "Yangi mavzu: Describe a person who has influenced your life. "
+            "Nega bu odam muhimligini 60-90 sekundda tushuntiring."
+        )
+
+    @router.callback_query(F.data == "feedback_progress")
+    async def feedback_progress(callback: CallbackQuery) -> None:
+        await answer_callback_safely(callback)
+        await callback.message.answer(
+            "Progress: yangi javob yuboring va oldingi band bilan solishtiring. "
+            "Streak qiymati feedback xabarida ko'rsatiladi."
+        )
 
     return [router]
 

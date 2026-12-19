@@ -18,3 +18,30 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
         ]
     )
 
+
+def speaking_feedback_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="🔄 Try again",
+                    callback_data="feedback_try_again",
+                ),
+                InlineKeyboardButton(
+                    text="📖 Explain my mistake",
+                    callback_data="feedback_explain",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text="🎧 New topic",
+                    callback_data="feedback_new_topic",
+                ),
+                InlineKeyboardButton(
+                    text="📈 My progress",
+                    callback_data="feedback_progress",
+                ),
+            ],
+        ]
+    )
+

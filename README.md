@@ -77,7 +77,7 @@ yet, and unsupported pronunciation claims are not returned as confirmed findings
 
 - Python 3.11
 - PostgreSQL 16 or Docker
-- FFmpeg
+- FFmpeg (bundled by `imageio-ffmpeg` for native runs; the Docker image includes it)
 
 ## Setup
 

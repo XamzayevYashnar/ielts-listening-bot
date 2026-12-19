@@ -69,7 +69,9 @@ async def test_evaluation_service_validates_ai_json(monkeypatch: pytest.MonkeyPa
 
 
 @pytest.mark.asyncio
-async def test_evaluation_service_rejects_invalid_json(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_evaluation_service_returns_safe_fallback_for_invalid_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     service = EvaluationService("test-key")
 
     class FakeMessage:
@@ -92,5 +94,7 @@ async def test_evaluation_service_rejects_invalid_json(monkeypatch: pytest.Monke
         chat = FakeChat()
 
     monkeypatch.setattr(service, "client", FakeClient())
-    with pytest.raises(EvaluationError, match="invalid structured"):
-        await service.evaluate("I enjoy studying English.")
+    result = await service.evaluate("I enjoy studying English.")
+
+    assert result.overall_band == 0.0
+    assert result.limitations

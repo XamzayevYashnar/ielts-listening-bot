@@ -29,6 +29,7 @@ def create_dispatcher(
     if session_factory is not None:
         middleware = DatabaseSessionMiddleware(session_factory)
         dispatcher.message.middleware(middleware)
+        dispatcher.callback_query.middleware(middleware)
     for router in get_routers(user_store):
         dispatcher.include_router(router)
     dispatcher.include_router(

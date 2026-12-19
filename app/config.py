@@ -33,6 +33,7 @@ class Settings(BaseSettings):
         return ",".join(item.strip() for item in value.split(",") if item.strip())
 
 
+
 def get_settings() -> Settings:
     return Settings()
 

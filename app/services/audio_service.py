@@ -1,7 +1,10 @@
 import asyncio
 import json
+import re
 import shutil
 from pathlib import Path
+
+from imageio_ffmpeg import get_ffmpeg_exe
 
 
 SUPPORTED_FORMATS = {".ogg", ".oga", ".mp3", ".wav", ".m4a", ".mp4", ".aac", ".webm"}
@@ -42,7 +45,15 @@ class AudioService:
         )
         if winget_link.exists():
             return str(winget_link)
+        if name == "ffmpeg":
+            return get_ffmpeg_exe()
         return name
+
+    @staticmethod
+    def _binary_available(binary: str) -> bool:
+        if Path(binary).is_absolute():
+            return Path(binary).exists()
+        return shutil.which(binary) is not None
 
     def validate_file(self, path: Path) -> None:
         if path.suffix.lower() not in SUPPORTED_FORMATS:
@@ -59,6 +70,9 @@ class AudioService:
             raise AudioValidationError("The uploaded audio is empty.")
 
     async def probe_duration(self, path: Path) -> float:
+        if not self._binary_available(self.ffprobe_binary):
+            return await self._probe_duration_with_ffmpeg(path)
+
         process = await asyncio.create_subprocess_exec(
             self.ffprobe_binary,
             "-v",
@@ -80,6 +94,32 @@ class AudioService:
             duration = float(json.loads(stdout)["format"]["duration"])
         except (KeyError, ValueError, TypeError, json.JSONDecodeError) as error:
             raise AudioValidationError("Could not determine audio duration.") from error
+        return self._validate_duration(duration)
+
+    async def _probe_duration_with_ffmpeg(self, path: Path) -> float:
+        process = await asyncio.create_subprocess_exec(
+            self.ffmpeg_binary,
+            "-hide_banner",
+            "-i",
+            str(path),
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, stderr = await process.communicate()
+        output = stderr.decode(errors="replace")
+        match = re.search(
+            r"Duration:\s*(\d+):([0-5]\d):([0-5]\d(?:\.\d+)?)",
+            output,
+        )
+        if match is None:
+            raise AudioValidationError(
+                f"Could not read audio metadata: {output.strip()}"
+            )
+        hours, minutes, seconds = match.groups()
+        duration = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+        return self._validate_duration(duration)
+
+    def _validate_duration(self, duration: float) -> float:
         if duration <= 0:
             raise AudioValidationError("The uploaded audio is empty.")
         if duration > self.max_duration_seconds:
