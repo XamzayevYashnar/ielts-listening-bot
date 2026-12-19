@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from pathlib import Path
 import re
+import logging
 
 from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
@@ -17,6 +18,9 @@ from app.services.gemini_service import GeminiClient, GeminiError
 from app.services.scoring_service import round_ielts_band
 from app.services.transcription_service import TranscriptionService, TranscriptionError
 from app.states.assessment import FeatureFlow, MockTestFlow, QuickCheckFlow
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 def get_audio_router(
@@ -176,7 +180,8 @@ async def process_audio(
             await advance_mock_test(message, state, user_store, db_session, result)
     except (AudioValidationError, TranscriptionError, EvaluationError, GeminiError) as error:
         await message.answer(str(error))
-    except Exception:
+    except Exception as error:
+        LOGGER.exception("Audio processing failed: %s", error)
         await message.answer("The audio could not be processed. Please try another recording.")
     finally:
         service.cleanup(source, converted)

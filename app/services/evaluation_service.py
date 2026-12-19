@@ -1,4 +1,5 @@
 import json
+import logging
 
 from openai import AsyncOpenAI, AuthenticationError
 from pydantic import ValidationError
@@ -10,6 +11,9 @@ from app.services.scoring_service import round_ielts_band
 
 class EvaluationError(RuntimeError):
     pass
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 EVALUATION_PROMPT = """You are an experienced IELTS Speaking examiner.
@@ -98,6 +102,7 @@ class EvaluationService:
             AttributeError,
             TypeError,
         ) as error:
+            LOGGER.warning("OpenAI evaluation JSON validation failed: %s", error)
             return safe_fallback_evaluation(transcription, assessment_type)
         except AuthenticationError as error:
             raise EvaluationError("The OpenAI API key is invalid or unauthorized.") from error

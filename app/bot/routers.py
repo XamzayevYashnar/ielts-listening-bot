@@ -7,7 +7,7 @@ from aiogram.types import CallbackQuery, Message
 from app.bot.keyboards import main_menu_keyboard
 from app.bot.services.user_store import InMemoryUserStore
 from app.states.assessment import FeatureFlow, MockTestFlow, QuickCheckFlow
-from app.data.questions import CUE_CARD, PART_1_QUESTIONS, PART_3_QUESTIONS
+from app.data.questions import PART_1_QUESTIONS
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.repositories import AssessmentRepository, UserRepository
 from app.config import get_settings
@@ -24,7 +24,13 @@ async def answer_callback_safely(callback: CallbackQuery) -> None:
     try:
         await callback.answer()
     except TelegramBadRequest as error:
-        if "query is too old" not in str(error).lower():
+        message = str(error).lower()
+        stale_errors = (
+            "query is too old",
+            "query id is invalid",
+            "response timeout expired",
+        )
+        if not any(stale_error in message for stale_error in stale_errors):
             raise
 
 

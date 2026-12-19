@@ -1,6 +1,5 @@
 import asyncio
 import logging
-from pathlib import Path
 
 from aiogram.exceptions import TelegramNetworkError
 

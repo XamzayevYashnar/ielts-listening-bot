@@ -6,7 +6,6 @@ from app.bot.setup import create_dispatcher
 from app.services.audio_service import AudioService, AudioValidationError
 from app.services.scoring_service import round_ielts_band
 from app.services.gemini_service import GeminiClient
-from app.services.gemini_service import GeminiError
 from app.bot.audio_router import (
     build_band_ladder,
     build_motivational_message,
@@ -243,6 +242,18 @@ async def test_stale_callback_query_is_ignored() -> None:
 
 
 @pytest.mark.asyncio
+async def test_invalid_callback_query_id_is_ignored() -> None:
+    class InvalidCallback:
+        async def answer(self) -> None:
+            raise TelegramBadRequest(
+                method=AnswerCallbackQuery(callback_query_id="invalid"),
+                message="Bad Request: query ID is invalid",
+            )
+
+    await answer_callback_safely(InvalidCallback())
+
+
+@pytest.mark.asyncio
 async def test_gemini_falls_back_after_primary_429(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
 
@@ -257,15 +268,18 @@ async def test_gemini_falls_back_after_primary_429(monkeypatch: pytest.MonkeyPat
 
     class FakeAsyncClient:
         def __init__(self, *args: object, **kwargs: object) -> None:
+            _ = args, kwargs
             pass
 
         async def __aenter__(self):
             return self
 
         async def __aexit__(self, *args: object) -> None:
+            _ = args
             pass
 
         async def post(self, url: str, **kwargs: object) -> FakeResponse:
+            _ = kwargs
             calls.append(url)
             if "gemini-3-flash-preview" in url:
                 return FakeResponse(429, url)
@@ -303,6 +317,7 @@ async def test_gemini_preserves_nonzero_criterion_scores(monkeypatch: pytest.Mon
     import json
 
     async def fake_generate(parts: list[dict], generation_config: dict | None = None) -> str:
+        _ = parts, generation_config
         return json.dumps(response)
 
     client = GeminiClient("test-key")
@@ -355,6 +370,7 @@ async def test_gemini_normalizes_malformed_interactive_fields(
     }
 
     async def fake_generate(parts: list[dict], generation_config: dict | None = None) -> str:
+        _ = parts, generation_config
         return json.dumps(response)
 
     client = GeminiClient("test-key")
@@ -394,6 +410,7 @@ async def test_gemini_normalizes_evidence_and_text_lists(
     }
 
     async def fake_generate(parts: list[dict], generation_config: dict | None = None) -> str:
+        _ = parts, generation_config
         return json.dumps(response)
 
     client = GeminiClient("test-key")
@@ -412,6 +429,7 @@ async def test_gemini_returns_safe_fallback_for_malformed_json(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def fake_generate(parts: list[dict], generation_config: dict | None = None) -> str:
+        _ = parts, generation_config
         return "{invalid"
 
     client = GeminiClient("test-key")
@@ -424,7 +442,9 @@ async def test_gemini_returns_safe_fallback_for_malformed_json(
 
 
 @pytest.mark.asyncio
-async def test_gemini_rejects_all_zero_criterion_scores(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_gemini_returns_safe_fallback_for_all_zero_scores(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import json
 
     response = {
@@ -446,10 +466,13 @@ async def test_gemini_rejects_all_zero_criterion_scores(monkeypatch: pytest.Monk
     }
 
     async def fake_generate(parts: list[dict], generation_config: dict | None = None) -> str:
+        _ = parts, generation_config
         return json.dumps(response)
 
     client = GeminiClient("test-key")
     monkeypatch.setattr(client, "_generate", fake_generate)
 
-    with pytest.raises(GeminiError):
-        await client.evaluate("I enjoy studying English.")
+    result = await client.evaluate("I enjoy studying English.")
+
+    assert result.overall_band == 0.0
+    assert result.limitations

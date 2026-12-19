@@ -44,6 +44,7 @@ async def test_streak_increments_only_once_per_day() -> None:
 
     class FakeSession:
         async def get(self, model, user_id):
+            _ = model, user_id
             return user
 
         async def flush(self):

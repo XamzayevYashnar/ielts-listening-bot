@@ -4,8 +4,6 @@ import json
 import logging
 from typing import Any
 import re
-import email.utils
-from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -449,7 +447,7 @@ class GeminiClient:
                 )
                 scores = [data[name]["score"] for name in criteria]
                 if all(float(score) == 0 for score in scores):
-                    raise GeminiError("Model returned zero for every criterion")
+                    raise ValueError("Model returned zero for every criterion")
 
                 result = EvaluationResult.model_validate(data)
                 result.overall_band = round_ielts_band(

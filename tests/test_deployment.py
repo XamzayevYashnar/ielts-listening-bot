@@ -32,6 +32,7 @@ async def test_polling_retries_network_errors(monkeypatch: pytest.MonkeyPatch) -
         attempts = 0
 
         async def start_polling(self, bot, close_bot_session: bool) -> None:
+            _ = bot
             assert close_bot_session is False
             self.attempts += 1
             if self.attempts < 3:

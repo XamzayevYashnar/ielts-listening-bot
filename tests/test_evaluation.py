@@ -1,7 +1,7 @@
 import pytest
 
 from app.ai.schemas import EvaluationResult
-from app.services.evaluation_service import EvaluationError, EvaluationService
+from app.services.evaluation_service import EvaluationService
 
 
 VALID_EVALUATION = {
@@ -55,6 +55,7 @@ async def test_evaluation_service_validates_ai_json(monkeypatch: pytest.MonkeyPa
 
     class FakeCompletions:
         async def create(self, **kwargs: object) -> FakeResponse:
+            _ = kwargs
             return FakeResponse()
 
     class FakeChat:
@@ -85,6 +86,7 @@ async def test_evaluation_service_returns_safe_fallback_for_invalid_json(
 
     class FakeCompletions:
         async def create(self, **kwargs: object) -> FakeResponse:
+            _ = kwargs
             return FakeResponse()
 
     class FakeChat:

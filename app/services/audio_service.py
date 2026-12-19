@@ -146,7 +146,11 @@ class AudioService:
             stderr=asyncio.subprocess.PIPE,
         )
         _, stderr = await process.communicate()
-        if process.returncode != 0 or not target.exists():
+        if (
+            process.returncode != 0
+            or not target.exists()
+            or target.stat().st_size <= 0
+        ):
             raise AudioValidationError(
                 f"Could not process audio: {stderr.decode(errors='replace').strip()}"
             )

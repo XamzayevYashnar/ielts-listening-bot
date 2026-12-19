@@ -1,9 +1,13 @@
 from collections.abc import Awaitable, Callable
+import logging
 from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
 from sqlalchemy.ext.asyncio import async_sessionmaker
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 class DatabaseSessionMiddleware(BaseMiddleware):
@@ -22,6 +26,7 @@ class DatabaseSessionMiddleware(BaseMiddleware):
                 result = await handler(event, data)
                 await session.commit()
                 return result
-            except Exception:
+            except Exception as error:
                 await session.rollback()
+                LOGGER.exception("Database session handler failed: %s", error)
                 raise
